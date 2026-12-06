@@ -42,8 +42,14 @@ for f in sys.argv[2:]:
             ingest[(mtu, rate)].append(float(r["ingest_gbps"]))   # measured on the receiver
 
 plt.rcParams.update({"font.size": 7, "axes.linewidth": 0.6, "xtick.major.width": 0.6, "ytick.major.width": 0.6,
-                     "font.family": "serif", "mathtext.fontset": "dejavuserif"})
-fig, axes = plt.subplots(2, 1, figsize=(3.5, 2.1))   # 5:3
+                     "font.family": "serif",   # Times, as the paper's other figures
+                     "font.serif": ["Times New Roman", "Times", "Nimbus Roman", "STIXGeneral"],
+                     "mathtext.fontset": "stix", "pdf.fonttype": 42, "ps.fonttype": 42,
+                     "hatch.color": "white", "hatch.linewidth": 0.5})
+HATCH = {"dryrun": "", "daos": "////", "lb": "xxxx"}   # tells the steps apart in grayscale too
+YTOP = {9000: 1.0, 1500: 0.1}     # headroom above the data for the path labels
+LABEL_Y = {9000: 0.45, 1500: 0.05}
+fig, axes = plt.subplots(2, 1, figsize=(3.5, 2.0), gridspec_kw={"height_ratios": (2, 1)})   # MTU 1500 panel: mostly zeros, half height
 W = 0.26
 for ax, mtu in zip(axes, (9000, 1500)):
     rates = sorted({k[2] for k in loss if k[0] == mtu})
@@ -57,7 +63,7 @@ for ax, mtu in zip(axes, (9000, 1500)):
             x = i + (j - (len(steps) - 1) / 2) * W
             m = st.median(ys)
             if m > 0:
-                ax.bar(x, m - YMIN, bottom=YMIN, width=W * 0.92, color=c, edgecolor="none", zorder=2)
+                ax.bar(x, m - YMIN, bottom=YMIN, width=W * 0.92, color=c, edgecolor="none", hatch=HATCH[s], zorder=2)
             else:
                 ax.text(x, YMIN * 1.3, "0", ha="center", va="bottom", fontsize=5, color=c, zorder=3)
             if max(ys) > 0 and max(ys) > min(ys):
@@ -85,13 +91,14 @@ for ax, mtu in zip(axes, (9000, 1500)):
         x = k + (g - rates[k]) / (rates[k + 1] - rates[k]) if k + 1 < len(rates) else k
         ax.axvline(x, color="#6b6b6b", linestyle=":", linewidth=0.7, zorder=1)
         side = "right" if lab.startswith("$C_{far}") else "left"   # C_far opens to the left of its line
-        ax.text(x + (-0.06 if side == "right" else 0.06), 0.075 if mtu == 9000 else 4e-3, lab, fontsize=6, color="#3a3a3a", ha=side,
+        ax.text(x + (-0.06 if side == "right" else 0.06), LABEL_Y[mtu], lab, fontsize=6, color="#3a3a3a", ha=side,
                 va="top")   # inside, at the top
     ax.text(0.0, 1.03, f"MTU {mtu}, {FRAMES[mtu]}", transform=ax.transAxes, ha="left", va="bottom", fontsize=6.5,
-            color=TITLE_COLOR[mtu], fontweight="bold")   # panel title
-    ax.set_yscale("log"); ax.set_ylim(YMIN, 0.1)
-    ax.set_yticks([1e-6, 1e-5, 1e-4, 1e-3, 1e-2, 1e-1])
-    ax.set_yticklabels(["$10^{-6}$", "$10^{-5}$", "$10^{-4}$", "$10^{-3}$", "$10^{-2}$", "$10^{-1}$"])
+            color=TITLE_COLOR[mtu])   # panel title
+    ax.set_yscale("log"); ax.set_ylim(YMIN, YTOP[mtu])
+    ticks = [1e-6, 1e-4, 1e-2, 1.0] if mtu == 9000 else [1e-6, 1e-4, 1e-2]
+    ax.set_yticks(ticks); ax.minorticks_off()
+    ax.set_yticklabels(["$10^{%d}$" % round(__import__("math").log10(t)) if t < 1 else "1" for t in ticks])
     ax.set_xlim(-0.55, len(rates) - 0.45)
     ax.tick_params(length=2.5, pad=2); ax.tick_params(axis="x", length=0, pad=1.5)
     ax.set_ylabel("Event loss rate", labelpad=2)
@@ -99,7 +106,7 @@ for ax, mtu in zip(axes, (9000, 1500)):
     for s_ in ("top", "right"):
         ax.spines[s_].set_visible(False)
 LEGEND = ("#cfcfcf", "#8f8f8f", "#3f3f3f")   # neutral shades: the panels carry the MTU color
-h = [Patch(facecolor=LEGEND[i], label=SHORT[s]) for i, s in enumerate(STEPS)
+h = [Patch(facecolor=LEGEND[i], hatch=HATCH[s], edgecolor="none", label=SHORT[s]) for i, s in enumerate(STEPS)
      if any(k[1] == s for k in loss)]
 fig.legend(handles=h, loc="upper center", bbox_to_anchor=(0.5, 1.0), ncol=3, fontsize=6, frameon=False,   # one row on top of the figure
            handlelength=1.2, borderpad=0.2, labelspacing=0.25, columnspacing=1.0, handletextpad=0.4)
