@@ -81,7 +81,7 @@ def classify(run_dir):
     received = int(sum(w['P'][-1, 1] for w in W))
     return {'workers': len(W), 'received': received, 'lost': tot}
 
-labels = {'NIC port discard': 'NIC port discard\n(rx_discards_phy)', 'upstream': 'WAN before receivers',
+labels = {'NIC port discard': 'NIC port discard\n(rx_discards_phy)', 'upstream': 'Upstream loss',
           'IP->UDP drop': 'Kernel IP→UDP drop', 'no counter': 'No counter change\n(only this worker lost)',
           'NIC ring full': 'NIC ring full\n(rx_out_of_buffer)', 'socket buffer full': 'Socket buffer full\n(RcvbufErrors)',
           'softnet backlog': 'softnet backlog', 'enqueue loss': 'Enqueue loss', 'failed DAOS write': 'Failed DAOS write'}
