@@ -4,11 +4,15 @@
     scripts/e2sar_rate_summary.py docs/images/e2sar_rate_summary.svg
 
 The numbers are typed in from the result pages in docs/results (named in
-each row's `src`); see docs/results/2026-11-12-rate-summary.md. One panel per
+each row's `src`); see docs/results/2026-11-12-rate-summary.md. The
+receiver-capacity ladder and MTU sweep (2026-12-05) are read from their CSVs
+in scripts/submission-plots/data/. One panel per
 setting, one marker per run: x is the rate it reached (received, or sent where
 only that is known), y the share of its events lost (log), with lossless and
 crashed runs in strips below the log axis. Needs matplotlib.
 """
+import csv
+import os
 import sys
 
 import matplotlib
@@ -27,6 +31,33 @@ def frac(rate, lost_list, n):
 def perf(rate, *lost, x=None):
     """e2sar_perf section 10: rate x 1000 events of 1 MiB per run."""
     return [(x or rate, CRASH if l is CRASH else l / (rate * 1000)) for l in lost]
+
+
+DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "submission-plots", "data")
+
+
+def ladder(path, step=None, mtu=None):
+    """Runs of a ladder_recv.sh results CSV: (ingest Gbps, loss) with sendmsg EPERM errors taken out."""
+    runs = []
+    for r in csv.DictReader(open(os.path.join(DATA, path))):
+        if (step and r["step"] != step) or (mtu and int(r["mtu"]) != mtu):
+            continue
+        sent, lost, err = int(r["sent"]), int(r["lost"]), int(r.get("send_errors") or 0)
+        runs.append((float(r["ingest_gbps"]), max(lost - err, 0) / (sent - err)))
+    return runs
+
+
+def best(runs):
+    """'highest lossless' text: the highest rate with a lossless run, and how many of its runs were lossless."""
+    by = {}
+    for x, f in runs:
+        by.setdefault(round(x, 0), []).append(f)
+    ok = [x for x, fs in by.items() if 0 in fs]
+    if not ok:
+        return "none"
+    x = max(ok)
+    n, k = len(by[x]), by[x].count(0)
+    return f"{x:g} ({k} of {n})"
 
 
 # (group, label, best lossless text, runs)
@@ -77,6 +108,21 @@ ROWS = [
     (None, "External senders, LB 686, 2 receivers (11-12) ²", "none",
      [(3.17, 3.55e-3), (20.90, 2.75e-5), (41.9, 6.13e-4), (40.83, 1.09e-3)]),
 ]
+
+# receiver-capacity ladder (R2-R4, 3 runs per rate) and the R4 MTU sweep at 0.91 Mpps, ebpf2203 -> ebpf2201, 60 s runs
+LADDER = [
+    ("R2 --dryrun, 171 KiB, MTU 1500", ladder("ladder/dryrun.csv", mtu=1500)),
+    ("R3 into DAOS, 171 KiB, MTU 1500", ladder("ladder/daos.csv", mtu=1500)),
+    ("R4 LB 705 into DAOS, 171 KiB, MTU 1500", ladder("ladder/lb.csv", mtu=1500)),
+    ("R2 --dryrun, 1 MiB, MTU 9000", ladder("ladder/dryrun.csv", mtu=9000)),
+    ("R3 into DAOS, 1 MiB, MTU 9000", ladder("ladder/daos.csv", mtu=9000)),
+    ("R4 LB 705 into DAOS, 1 MiB, MTU 9000", ladder("ladder/lb.csv", mtu=9000)),
+    ("R4 MTU 1500–9000 at 0.91 Mpps, 171 KiB ³", ladder("mtu_sweep/pps_171KiB.csv")),
+    ("R4 MTU 1500–9000 at 0.91 Mpps, 1 MiB ³", ladder("mtu_sweep/pps_1MiB.csv")),
+]
+ROWS.append(("Receiver-capacity ladder, one node: e2sar_perf ebpf2203 → e2sar_daos_recv ebpf2201 (12-05)",
+             None, None, None))
+ROWS += [(None, label, best(runs), runs) for label, runs in LADDER]
 
 BLUE = "#2a78d6"
 INK, INK2, MUTED, GRID, AXIS = "#0b0b0b", "#52514e", "#898781", "#e1e0d9", "#c3c2b7"
@@ -182,7 +228,8 @@ def main(out):
              ha="center", color=INK2, fontsize=9.5)
     fig.text(0.12 / W, 0.08 / H,
              "¹ Share of 2 GB files lost (a file is all or nothing). ² Receiver loss; the 3.17 Gbps run counts "
-             "event numbers that never arrived (upstream).\nNot shown: 20 KB EVIO node-to-node, lossless at "
+             "event numbers that never arrived (upstream). ³ MTU 1500, 3000, …, 9000 give 10.5, 21.4, …, 65.1 Gbps; "
+             "sendmsg EPERM errors on the sender are taken out of the ladder's loss.\nNot shown: 20 KB EVIO node-to-node, lossless at "
              "2.5 Gbps (the only rate run); the DAOS sink alone (--synthetic, no network), 92–186 Gbps without "
              "loss. Sources: docs/results/2026-11-12-rate-summary.md",
              color=MUTED, fontsize=8.5, va="bottom")

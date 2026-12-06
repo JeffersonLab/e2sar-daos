@@ -1,7 +1,7 @@
 ---
 type: Result
 title: "Receiver-capacity ladder on one DAOS worker node: paced iperf3, E2SAR reassembly, DAOS writes, through the LB (2026-12-05)"
-description: "ebpf2203 -> ebpf2201, one direction, each step adding one part of the return path: R1 16 paced iperf3 UDP streams (110 runs), R2 e2sar_daos_recv --dryrun, R3 with DAOS writes into sc-demo, R4 the same through LB 705 (36 runs each: 1 MiB events at MTU 9000, 10-60 Gbps; 171 KiB events at MTU 1500, 2.5-15 Gbps; 60 s, 3 runs per rate). Baseline for CCGrid27 Sec. IV-B (Worker Node Ingest Baseline), replacing the unpaced iperf3 table. MTU 1500: iperf3 lossless up to 1.6 Mpps (18.8 Gbps); E2SAR lossless in every run up to 1.09 Mpps (12.5 Gbps) at every step, above the 0.91 Mpps per node of the LB 686 20.9 Gbps run; one R2 run at 1.30 Mpps lost 0.72% to NIC ring overflow (rx_out_of_buffer). MTU 9000: iperf3 loses from 0.3 Mpps (21.5 Gbps); E2SAR loses at almost every rate in every step (median 2e-5 to 4e-3), all NIC port discards, mostly in a run's first seconds. DAOS writes (R3) add no loss; the LB (R4) adds ~3 s before the first event and 0.5-2% less ingest, and at 20 Gbps lost through every run. Sender sendmsg EPERM errors (5 runs) are taken out of the loss. New scripts in scripts/submission-plots/."
+description: "ebpf2203 -> ebpf2201, one direction, each step adding one part of the return path: R1 16 paced iperf3 UDP streams (110 runs), R2 e2sar_daos_recv --dryrun, R3 with DAOS writes into sc-demo, R4 the same through LB 705 (36 runs each: 1 MiB events at MTU 9000, 10-60 Gbps; 171 KiB events at MTU 1500, 2.5-15 Gbps; 60 s, 3 runs per rate). Baseline for CCGrid27 Sec. IV-B (Worker Node Ingest Baseline), replacing the unpaced iperf3 table. MTU 1500: iperf3 lossless up to 1.6 Mpps (18.8 Gbps); E2SAR median loss 0 up to 1.09 Mpps (12.5 Gbps) at every step (R3 and R4 also at 1.30 Mpps) and all 9 runs at 1.09 Mpps lossless, above the 0.91 Mpps per node of the LB 686 20.9 Gbps run, but 3 of the 45 runs at 0.22-0.87 Mpps lost 11-431 events, each for a different reason; one R2 run at 1.30 Mpps lost 0.72% to NIC ring overflow (rx_out_of_buffer). MTU 9000: iperf3 loses from 0.3 Mpps (21.5 Gbps); E2SAR loses at almost every rate in every step (median 2e-5 to 4e-3), all NIC port discards, mostly in a run's first seconds. DAOS writes (R3) add no loss; the LB (R4) adds ~3 s before the first event and 0.5-2% less ingest, and at 20 Gbps lost through every run. Sender sendmsg EPERM errors (5 runs) are taken out of the loss. New scripts in scripts/submission-plots/."
 tags: [ebpf-testbed, e2sar_daos_recv, e2sar_perf, iperf3, lb, ejfat, sc-demo, node-to-node, receiver-capacity, packet-rate, loss, rx_discards_phy, nic, mtu, rate-sweep, baseline, ccgrid27, todo]
 sources:
   - { id: scripts, resource: "../../scripts/submission-plots/", title: "ladder_*.sh, iperf3_paced_*.sh, ladder_bars.py, iperf3_baseline_plot.py, ladder_table.py" }
@@ -26,7 +26,7 @@ It is the baseline of the CCGrid27 paper's Sec. IV-B *Worker Node Ingest Baselin
 
 **Short answer.**
 
-- **MTU 1500 (171 KiB events):** E2SAR is lossless in every run up to **1.09 Mpps (12.5 Gbps)** with or without DAOS, with or without the LB. That is above the **0.91 Mpps per node** of the [LB 686 20.9 Gbps run](2026-11-12-045334UTC-lb686-two-workers-10tb.md). iperf3 is lossless to 1.6 Mpps, so E2SAR's ceiling is ~1.1–1.3 Mpps. At 1.30 Mpps one R2 run lost 0.72%, all to NIC ring overflow (`rx_out_of_buffer`).
+- **MTU 1500 (171 KiB events):** E2SAR's median loss is 0 up to **1.09 Mpps (12.5 Gbps)** with or without DAOS, with or without the LB (with DAOS also at 1.30 Mpps), and all 9 runs at **1.09 Mpps (12.5 Gbps)** were lossless. That is above the **0.91 Mpps per node** of the [LB 686 20.9 Gbps run](2026-11-12-045334UTC-lb686-two-workers-10tb.md). Not every run below that was lossless: 3 of the 45 runs at 0.22–0.87 Mpps lost 11, 431 and 50 events, each for a different reason (§3). iperf3 is lossless to 1.6 Mpps, so E2SAR's ceiling is ~1.1–1.3 Mpps. At 1.30 Mpps one R2 run lost 0.72%, all to NIC ring overflow (`rx_out_of_buffer`).
 - **MTU 9000 (1 MiB events):** loss at nearly every rate in every step, median 2×10⁻⁵–4×10⁻³, from 10 Gbps (0.14 Mpps) up. All of it is NIC port discards (`rx_discards_phy`), and most of it falls in the first seconds of a run. Paced iperf3 also loses from 0.3 Mpps at this MTU. So at MTU 9000 the loss comes from line-rate bursts of jumbo frames at the NIC, not from the packet rate.
 - **DAOS adds no loss** (R3 vs R2). **The LB** (R4 vs R3) adds ~3.3 s before the first event and 0.5–2% lower ingest (a longer window, not loss). At 20 Gbps all three R4 runs lost (2.4×10⁻³) through the whole run.
 
@@ -103,7 +103,7 @@ Medians over 3 runs; the full per-rate table is in §6.
 
 ## 4. What this means
 
-1. At MTU 1500 a worker node has headroom over the end-to-end run: 0.91 Mpps per node there, lossless here to 1.09 Mpps in every step and every run. A single E2SAR receive thread takes ~0.2 Mpps, so spreading events over 16 ports (the LB's job) is required.
+1. At MTU 1500 a worker node has headroom over the end-to-end run: 0.91 Mpps per node there; here every run at 1.09 Mpps was lossless in every step, and 42 of the 45 runs at lower rates (the other 3 lost 11–431 events). A single E2SAR receive thread takes ~0.2 Mpps, so spreading events over 16 ports (the LB's job) is required.
 2. At MTU 9000 loss doesn't need a high packet rate: 0.14 Mpps loses as much as 0.84 Mpps. Bursts of jumbo frames at line rate overrun the NIC port buffer, mostly while a run starts. Pacing alone doesn't fix it: `e2sar_perf --rate` paces events, and the frames of one event go out back to back ([sender analysis](2026-10-19-bottleneck-e2sar-ft.md#sender-one-event-is-sent-by-one-thread)). The [MTU sweep](2026-12-05-mtu-sweep-via-lb.md) looks at where between 1500 and 9000 this starts.
 3. DAOS is not a source of loss at these rates (up to 60 Gbps per node).
 
@@ -116,7 +116,7 @@ Medians over 3 runs; the full per-rate table is in §6.
 
 ## 6. Full table
 
-From `scripts/submission-plots/ladder_table.py` (median over 3 runs; *Mpps* = ingest Gbps / (MTU − 64 B) / 8; *Whole events missing* = lost − send errors − lost in reassembly: no fragment of the event was reassembled).
+From `scripts/submission-plots/ladder_table.py`, also kept as [`data/ladder/summary.csv`](../../scripts/submission-plots/data/ladder/summary.csv) (median over 3 runs; *Mpps* = ingest Gbps / (MTU − 64 B) / 8; *Whole events missing* = lost − send errors − lost in reassembly: no fragment of the event was reassembled).
 
 | Step | MTU | Event | Target Gbps | Ingest Gbps | Mpps | Lossless | Median loss | Max loss | rx_discards_phy | rx_out_of_buffer | Lost in reassembly | Whole events missing | Send errors |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|

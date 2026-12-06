@@ -69,7 +69,7 @@ Ingest Gbps and packet rates measured on the receiver are in §4; at 0.91 Mpps t
 
 ## 4. Full table
 
-From `scripts/submission-plots/ladder_table.py` (median over 3 runs; *Mpps* = ingest Gbps / (MTU − 64 B) / 8; *Whole events missing* = lost − send errors − lost in reassembly).
+From `scripts/submission-plots/ladder_table.py`, also kept as [`data/mtu_sweep/summary.csv`](../../scripts/submission-plots/data/mtu_sweep/summary.csv) (median over 3 runs; *Mpps* = ingest Gbps / (MTU − 64 B) / 8; *Whole events missing* = lost − send errors − lost in reassembly).
 
 | Step | MTU | Event | Target Gbps | Ingest Gbps | Mpps | Lossless | Median loss | Max loss | rx_discards_phy | rx_out_of_buffer | Lost in reassembly | Whole events missing | Send errors |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|

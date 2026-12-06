@@ -92,7 +92,7 @@ For the paper's Sec. V-A (*DAOS Cold Write Penalty*), the same timing CSVs poole
 | 129–256 | 93,966 | 0.51 | 1.04 | 15.1 |
 | 257+ | 6,730,260 | 0.51 | 1.00 | 36.7 |
 
-The same picture as above, with more receivers: the penalty is per thread, P50 is warm from write ~33–64 and P99 from write 129, matching the coupon-collector estimate for 32 targets. The 36.7 ms maximum at *k* ≥ 257 is not a cold start; the paper draft traces it to one 0.1 s slowdown of DAOS for all threads in one run (not rechecked here). Script and binned data are in the paper repo (`CCGrid27_sid231_DAOS/scripts/plot_cold_latency.py`, `scripts/data/cold-latency-by-write.csv`): `--extract RUN_DIR ...` bins the timing CSVs, without arguments it draws `figures/disc-cold-latency.pdf`.
+The same picture as above, with more receivers: the penalty is per thread, P50 is warm from write ~33–64 and P99 from write 129, matching the coupon-collector estimate for 32 targets. The 36.7 ms maximum at *k* ≥ 257 is not a cold start; the paper draft traces it to one 0.1 s slowdown of DAOS for all threads in one run (not rechecked here). The binned data are kept here in [`scripts/submission-plots/data/cold_latency_by_write.csv`](../../scripts/submission-plots/data/cold_latency_by_write.csv); the script is in the paper repo (`CCGrid27_sid231_DAOS/scripts/plot_cold_latency.py`, which reads its copy `scripts/data/cold-latency-by-write.csv`): `--extract RUN_DIR ...` bins the timing CSVs, without arguments it draws `figures/disc-cold-latency.pdf`.
 
 ## Runs without per-event times
 

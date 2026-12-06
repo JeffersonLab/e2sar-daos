@@ -8,6 +8,7 @@ sources:
   - { id: lux, resource: "https://github.com/xinxin-mei/lux-network-tests/blob/main/lux/lux-results.md", title: "lux/lux-results.md" }
   - { id: ebpf, resource: "https://github.com/xinxin-mei/lux-network-tests/blob/main/ebpf/ebpf-results.md", title: "ebpf/ebpf-results.md" }
   - { id: pm, resource: "https://github.com/xinxin-mei/lux-network-tests/blob/main/perlmutter/perlmutter-results.md", title: "perlmutter/perlmutter-results.md" }
+  - { id: csv, resource: "../../scripts/submission-plots/data/iperf3_udp_three_facilities.csv", title: "The results table as CSV" }
   - { id: ladder, resource: "2026-12-05-receiver-capacity-ladder.md", title: "Receiver-capacity ladder on the ebpf testbed" }
 ---
 
@@ -64,7 +65,7 @@ Common to all: `iperf3 -u -b 0 -l <MTU−28> -P {4,8}`, datagram payload 1472 B 
 | C_far (LUX) | 9000 | 4 | 55.9 | 56.0 | 1 | 0.78 | 8/10 | 6.4×10⁻⁴ |
 | C_far (LUX) | 9000 | 8 | 34.0 | 33.8 | 1 | 0.47 | 10/10 | 0 |
 
-Lossless runs: reps with zero lost datagrams at every volume. Max loss: the worst lost/sent fraction over the 40 volume transfers of a case (`table.py`).
+The table is kept as CSV in [`scripts/submission-plots/data/iperf3_udp_three_facilities.csv`](../../scripts/submission-plots/data/iperf3_udp_three_facilities.csv). Lossless runs: reps with zero lost datagrams at every volume. Max loss: the worst lost/sent fraction over the 40 volume transfers of a case (`table.py`).
 
 **What the table shows**
 

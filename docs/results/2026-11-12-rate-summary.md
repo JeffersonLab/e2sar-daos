@@ -1,8 +1,8 @@
 ---
 type: Result
-title: "Rates and losses by setting, 2026-10-19 to 2026-11-12"
-description: "One chart and table of every measured rate and its event loss, from e2sar_perf alone, node-to-node and through the LB into DAOS, up to the LB 686 40.8 Gbps run: the highest lossless rate per setting, the highest rate reached, and what changed it."
-tags: [summary, rate-sweep, loss, e2sar_perf, lb, node-to-node, perlmutter, nersc, lux, olcf]
+title: "Rates and losses by setting, 2026-10-19 to 2026-12-05"
+description: "One chart and table of every measured rate and its event loss, from e2sar_perf alone, node-to-node and through the LB into DAOS, up to the LB 686 40.8 Gbps run, and the one-node receiver-capacity ladder and MTU sweep of 2026-12-05: the highest lossless rate per setting, the highest rate reached, and what changed it."
+tags: [summary, rate-sweep, loss, e2sar_perf, lb, node-to-node, perlmutter, nersc, lux, olcf, receiver-capacity, mtu]
 sources:
   - { id: perf, resource: "2026-10-26-e2sar-perf-n2n-vs-lb.md", title: "e2sar_perf without DAOS, node-to-node vs LB" }
   - { id: bench, resource: "2026-10-19-e2e-bench.md", title: "E2E bench, 2026-10-19" }
@@ -13,15 +13,17 @@ sources:
   - { id: tune, resource: "2026-10-29-receiver-tuning.md", title: "Receiver tuning" }
   - { id: lb682, resource: "2026-11-10-lb682-rate-sweep-ramp.md", title: "LB 682 rate sweep with and without a ramp" }
   - { id: lb686, resource: "2026-11-12-203725UTC-lb686-40gbps-10tb.md", title: "LB 686 at 40.8 Gbps" }
+  - { id: ladder, resource: "2026-12-05-receiver-capacity-ladder.md", title: "Receiver-capacity ladder" }
+  - { id: mtu, resource: "2026-12-05-mtu-sweep-via-lb.md", title: "MTU sweep via the LB" }
 ---
 
-# Rates and losses by setting, 2026-10-19 to 2026-11-12
+# Rates and losses by setting, 2026-10-19 to 2026-12-05
 
-Every rate measured so far and how many events each run lost, one row per setting. [e2e-summary](e2e-summary.md) covers the runs up to 2026-10-28 in more detail; this page adds the runs since then, up to the LB 686 run at 40.8 Gbps on 2026-11-12.
+Every rate measured so far and how many events each run lost, one row per setting. [e2e-summary](e2e-summary.md) covers the runs up to 2026-10-28 in more detail; this page adds the runs since then, up to the LB 686 run at 40.8 Gbps on 2026-11-12, and the one-node [receiver-capacity ladder](2026-12-05-receiver-capacity-ladder.md) and [MTU sweep](2026-12-05-mtu-sweep-via-lb.md) of 2026-12-05 (bottom line of the chart).
 
 ![One panel per setting: rate in Gbps across, share of events lost on a log scale up, lossless runs and crashes in strips below. Lossless runs reach 20 Gbps with e2sar_perf node-to-node, 35 Gbps through LB 638, 40 Gbps with 1 MiB events from 8 streams of 2 sockets, and 15 Gbps on LB 682 with a sender ramp; every run from 45 Gbps up lost 10⁻⁵ to 10⁻³ of its events, except a few runs of 1–2.4% and the 2 GB files, lost whole](../images/e2sar_rate_summary.svg)
 
-One panel per setting and one marker per run: the rate it reached across, the share of its events lost up (log scale), with lossless runs (○) and crashed runs (×) in the strips below. The chart is drawn by [`scripts/e2sar_rate_summary.py`](../../scripts/e2sar_rate_summary.py), with the numbers typed in from the pages below. To add a run, add it there and draw the chart again.
+One panel per setting and one marker per run: the rate it reached across, the share of its events lost up (log scale), with lossless runs (○) and crashed runs (×) in the strips below. The chart is drawn by [`scripts/e2sar_rate_summary.py`](../../scripts/e2sar_rate_summary.py), with the numbers typed in from the pages below; the 2026-12-05 panels are read from the per-run CSVs in [`scripts/submission-plots/data/`](../../scripts/submission-plots/data/), with the sender's `sendmsg` EPERM errors taken out of the loss. To add a run, add it there and draw the chart again.
 
 ## Table
 
@@ -47,6 +49,8 @@ One panel per setting and one marker per run: the rate it reached across, the sh
 | 2026-11-10 | into DAOS | ~100 KB EVIO, 1 receiver | LB 682 | 10 Gbps | 20 Gbps, 4.6×10⁻⁵ | [LB 682](2026-11-10-lb682-rate-sweep-ramp.md) |
 | 2026-11-10 | into DAOS | same, `e2sar_evio_send --ramp 10` | LB 682 | **15 Gbps** | 20 Gbps, 1.4×10⁻⁶ (3 events) | [LB 682](2026-11-10-lb682-rate-sweep-ramp.md) |
 | 2026-11-12 | into DAOS | External senders, 2 receivers, 16–32 receive threads each | LB 686 | none | 40.8 Gbps for 33 min, 1.09×10⁻³; 20.9 Gbps for 64 min, 2.75×10⁻⁵ | [20.9](2026-11-12-045334UTC-lb686-two-workers-10tb.md), [40.8](2026-11-12-203725UTC-lb686-40gbps-10tb.md) |
+| 2026-12-05 | into DAOS (and `--dryrun`) | Receiver-capacity ladder: 16 `e2sar_perf` → 1 receiver, 171 KiB at MTU 1500 / 1 MiB at MTU 9000, 3 runs per rate | node-to-node; LB 705 | MTU 1500: 12.5 Gbps (3 of 3 in each step), 15 Gbps (3 of 3) with DAOS; MTU 9000: 30 Gbps (1 of 3) | 60 Gbps at MTU 9000, 4.7×10⁻⁵–1.8×10⁻² | [ladder](2026-12-05-receiver-capacity-ladder.md) |
+| 2026-12-05 | into DAOS | Same through LB 705 at 0.91 Mpps, MTU 1500–9000 | LB 705 | 171 KiB: 20.9 Gbps at MTU 3000 (3 of 3); 1 MiB: 32 Gbps at MTU 4500 (1 of 3) | 65 Gbps at MTU 9000, 1.3×10⁻⁵–1.1×10⁻³ | [MTU sweep](2026-12-05-mtu-sweep-via-lb.md) |
 
 Loss rates are events lost over events sent, except:
 - the `e2sar_ft` row counts 2 GB files, and one lost packet loses a whole file;
@@ -79,8 +83,9 @@ One row per run or set of runs, in date order, with the MTU the sender used. *Ra
 | 2026-11-12 | LB 686 1794459212, 10 TB | **LUX** and JLab (not ours) | LB 686 | ebpf2201 + ebpf2203, 16 threads each | 171 KB | 1500 (1,430 B) | 20.9 Gbps, 64 min | 2.75×10⁻⁵ | [20.9 Gbps](2026-11-12-045334UTC-lb686-two-workers-10tb.md) |
 | 2026-11-12 | LB 686 1794515182 | **LUX** and JLab (not ours) | LB 686 | ebpf2201 + ebpf2203, 32 threads, `--deq 32` | 387 KB | 1500 (1,433 B) | 45 Gbps, 7 min | 6.1×10⁻⁴ | [40.8 Gbps](2026-11-12-203725UTC-lb686-40gbps-10tb.md) |
 | 2026-11-12 | LB 686 1794515844, 10 TB (kept) | **LUX** and JLab (not ours) | LB 686 | ebpf2201 + ebpf2203, 32 threads, `--deq 16` | 381 KB | 1500 (1,432 B) | 40.8 Gbps, 33 min | 1.09×10⁻³ | [40.8 Gbps](2026-11-12-203725UTC-lb686-40gbps-10tb.md) |
+| 2026-12-05 | receiver-capacity ladder R2–R4 (108 runs) and MTU sweep (72 runs) | ebpf2203, 16 `e2sar_perf` (R2, R3); one `e2sar_perf --sockets 16` (R4, sweep) | node-to-node; LB 705 | ebpf2201, `e2sar_daos_recv` (`--dryrun` in R2) | 171 KiB, 1 MiB | **1500–9000** | 2.5–65 Gbps | 0 to 1.8×10⁻² | [ladder](2026-12-05-receiver-capacity-ladder.md), [MTU sweep](2026-12-05-mtu-sweep-via-lb.md) |
 
-- **Every sender of ours used MTU 9000**, from JLab, Perlmutter and LUX. Every run at 1500 had a frame builder that isn't ours as sender: LB 677, LB 682 and LB 686. The path carries 9000 from LUX and from Perlmutter ([LUX path](2026-11-23-lux-lb-path.md)), so those senders could send ~6× fewer packets for the same rate.
+- **Every sender of ours used MTU 9000** until 2026-12-05, from JLab, Perlmutter and LUX; the receiver-capacity ladder and MTU sweep of 2026-12-05 also ran at 1500–7500. Every run at 1500 had a frame builder that isn't ours as sender: LB 677, LB 682 and LB 686. The path carries 9000 from LUX and from Perlmutter ([LUX path](2026-11-23-lux-lb-path.md)), so those senders could send ~6× fewer packets for the same rate.
 - The 2026-10-28/29 LUX runs aren't in the chart: they're in the laptop folder only (receiver logs, NIC counters, `lux_loss_2026-10-28_29.png`). Into the `sc26` pool, they lost 0.6–1.3% of the events at 30–51 Gbps, 10–100× more than Perlmutter at 80 Gbps the day before.
 
 ## What the chart shows
