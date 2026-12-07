@@ -1,6 +1,7 @@
 # Directory Update Log
 
 ## 2026-12-06
+* **Update**: [2026-10-19-e2e-bench](results/2026-10-19-e2e-bench.md): "`e2sar_daos_recv` now defaults to `--deq 16`" was out of date. `--deq 16` was the default on the old KV layout; since #31 it is `--deq 8 --inflight 128`.
 * **Update**: [2026-11-12-rate-summary](results/2026-11-12-rate-summary.md) now runs to 2026-12-05: a line of 8 panels for the receiver-capacity ladder (R2–R4 at MTU 1500 and 9000, the R4 MTU sweep at 0.91 Mpps), read by `scripts/e2sar_rate_summary.py` from the CSVs in `scripts/submission-plots/data/`, and two rows in its table. The bullet "every sender of ours used MTU 9000" now says until 2026-12-05.
 * **Update**: [2026-12-05-receiver-capacity-ladder](results/2026-12-05-receiver-capacity-ladder.md): "lossless in every run up to 1.09 Mpps" was wrong; its own table has 3 lossy runs of 45 at 0.22–0.87 Mpps (11, 431, 50 events). Now: median loss 0 up to 1.09 Mpps, all 9 runs at 1.09 Mpps lossless.
 * **Creation**: kept results as CSV in `scripts/submission-plots/data/`: `ladder/summary.csv` and `mtu_sweep/summary.csv` (one row per step, MTU, size and rate; `ladder_table.py --csv`), `iperf3_udp_three_facilities.csv` (the table of [three facilities](results/2026-12-04-iperf3-udp-three-facilities.md)), `cold_latency_by_write.csv` (the bins of the CCGrid27 cold-latency figure, from the paper repo).
