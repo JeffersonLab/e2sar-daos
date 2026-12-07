@@ -2,7 +2,7 @@
 type: Result
 title: "DAOS commit latency, cold and warm, across every run with per-event times (analysis, 2026-11-24)"
 description: "Receive → commit latency of 14 runs with per-event times (Perlmutter 2026-10-27, LUX 2026-10-28/29, node to node 2026-10-29/30; 28 receivers, 6.9M events, the old KV layout in sc26), split into cold and warm. Cold is per DAOS thread, not per run: each thread's first ~32 writes take 15–50 ms (p50), whatever the rate; p50 falls to 0.5–0.7 ms from its 33rd write and p99 to ~1 ms from its 129th. sc26 had 32 targets, and ~130 random writes are needed to touch all 32 (coupon collector), so the likely cause is a thread's first write to each target. A receiver of 32 threads therefore stays cold for ~2,000 events: 0.55–0.66 s at 40 Gbps, 4.2–4.4 s at 5 Gbps. Warm p99 is 0.86–1.15 ms, with 1–11 events over 10 ms per receiver, mostly just after warm-up. The 0.5 s time split used so far misses most cold events in slow runs. The LB 675/677/686 runs (current layout) only have whole-run percentiles; their 43–190 ms maxima fit the same start-up. New script scripts/e2sar_warm_cold_latency.py."
-tags: [latency, daos, warm-up, cold-start, analysis, e2sar_daos_recv, perlmutter, lux, ebpf-testbed, sc26, lb]
+tags: [latency, daos, warm-up, cold-start, analysis, e2sar_daos_recv, perlmutter, lux, ebpf-testbed, sc26, lb, ccgrid27]
 sources:
   - { id: n2n, resource: "2026-10-20-e2e-n2n-sweep.md", title: "E2E node-to-node rate sweep: warm-up at the start of each run" }
   - { id: pm, resource: "2026-10-27-perlmutter-rate-sweep.md", title: "Perlmutter → LB → two receivers, 10–80 Gbps" }
@@ -75,6 +75,24 @@ Cold = an event among its thread's first 64; warm = the rest. Ranges are over th
 sc26 had **32 targets**, and each run started a new container. A thread's chunk keys hash to targets at random, and a thread touches all 32 targets only after about 32 × (1 + 1/2 + … + 1/32) ≈ 130 writes on average (the coupon collector). That matches the curve: nearly every write is slow until the thread has written ~16–32 times, p50 is warm by its 33rd write, while p99 stays at 4–7 ms up to its 128th and reaches ~1 ms only after that. This is what a fixed cost for each thread's first write to each target would give: opening the connection or the object shard on that target, the first registration of a buffer, or both.
 
 Not proven. Things that don't fit a per-run cost (opening the pool or the container once): it repeats on every thread, and in `lux_…161948` (~12 events/s) a thread's first write is still 17–18 ms when it comes seconds into the run. The in-flight depth doesn't decide it either: 256 puts per thread in the Perlmutter and LUX runs, 128 in `n2n_drop`, and the curve is the same.
+
+## By a thread's write sequence number (CCGrid27 Fig. cold-latency, 2026-12-05)
+
+For the paper's Sec. V-A (*DAOS Cold Write Penalty*), the same timing CSVs pooled by each event's place *k* among the writes of its DAOS thread (the thread numbers the events it writes from 1, in the order it receives them; one write commits one event), across all threads, receivers and runs. This selection has **13 runs, 25 receivers, 784 threads and 6.92M events** (the script's `--extract` list: `pm-bench/pm_2026*`, `pm-bench-extra/pm_*` copied from ebpf2201 `~/e2sar_run/pm/`, `lux_20261028_161516`, `lux_20261028_161745`, `lux_20261029_*`, `n2n_drop_20261029_164939`), so its counts differ from the 14-run table above.
+
+![P50, P99 and max commit latency per range of the per-thread write sequence number, log scale: 30, 82, 101 ms at writes 1-8; P50 0.7 ms from 33-64; P99 4.6 ms at 65-128 and 1.0 ms from 129 on; max 15-37 ms after 128](../images/2026-12-05-cold-latency-by-write-index.png)
+
+| Writes *k* of a thread | Events | P50 (ms) | P99 (ms) | Max (ms) |
+|---|---|---|---|---|
+| 1–8 | 6,272 | 30.1 | 82.2 | 100.6 |
+| 9–16 | 6,272 | 18.5 | 55.0 | 82.5 |
+| 17–32 | 12,544 | 5.07 | 38.9 | 67.7 |
+| 33–64 | 25,088 | 0.70 | 19.9 | 42.5 |
+| 65–128 | 50,176 | 0.52 | 4.64 | 24.2 |
+| 129–256 | 93,966 | 0.51 | 1.04 | 15.1 |
+| 257+ | 6,730,260 | 0.51 | 1.00 | 36.7 |
+
+The same picture as above, with more receivers: the penalty is per thread, P50 is warm from write ~33–64 and P99 from write 129, matching the coupon-collector estimate for 32 targets. The 36.7 ms maximum at *k* ≥ 257 is not a cold start; the paper draft traces it to one 0.1 s slowdown of DAOS for all threads in one run (not rechecked here). The binned data are kept here in [`scripts/submission-plots/data/cold_latency_by_write.csv`](../../scripts/submission-plots/data/cold_latency_by_write.csv); the script is in the paper repo (`CCGrid27_sid231_DAOS/scripts/plot_cold_latency.py`, which reads its copy `scripts/data/cold-latency-by-write.csv`): `--extract RUN_DIR ...` bins the timing CSVs, without arguments it draws `figures/disc-cold-latency.pdf`.
 
 ## Runs without per-event times
 

@@ -57,11 +57,11 @@ grep -rhE '^tags:' docs/ | tr -d '[]' | sed 's/^tags://' | tr ',' '\n' | tr -d '
 
 | Group | Tags | Use for |
 |---|---|---|
-| **Markers** (what kind of work) | `todo` (has an open checklist), `analysis` (a new look at kept data, no new run), `summary` (spans many runs), `inventory` (what data exists), `bug`, `proposal` | Open work: `--any todo proposal`. Cross-run answers: `summary` |
+| **Markers** (what kind of work) | `todo` (has an open checklist), `analysis` (a new look at kept data, no new run), `summary` (spans many runs), `inventory` (what data exists), `bug`, `proposal`, `ccgrid27` (data and figures behind the CCGrid27 paper) | Open work: `--any todo proposal`. Cross-run answers: `summary`. Paper evidence: `ccgrid27` |
 | **Sites and pools** | `ebpf-testbed`, `slurm-tb`, `perlmutter`, `nersc`, `lux`, `olcf`, `lcf`, `aurora`, `alcf`, `mac`; DAOS pools `sc26` (gone), `sc-demo` | Where something ran. A result is tagged by its **sender's** site as well as the receivers' |
 | **Load balancer** | `lb`, `ejfat`, `lbadm`, `two-receivers` | Anything through the ESnet LB |
 | **Programs and scripts** | `e2sar_daos_recv`, `e2sar_daos_read`, `e2sar_daos_monitor`, `e2sar_perf`, `e2sar_ft`, `e2sar_evio_send`, `e2sar_e2e_bench`, `e2sar_live_pipeline`, `e2sar_site2ebpf_recv`, `evio-interactive-view` | How to run a tool (`--type How-To` or `Reference`), and the runs that used it |
-| **Network and rates** | `loss`, `latency`, `throughput`, `mtu` (checks or sets the path MTU), `rtt`, `bdp`, `nic`, `rx_discards_phy`, `network`, `wan`, `littles-law`, `parallelism`, `sockets`, `upper-bound`, `rate-sweep`, `tuning`, `node-to-node` | Performance questions |
+| **Network and rates** | `loss`, `latency`, `throughput`, `mtu` (checks or sets the path MTU), `rtt`, `bdp`, `nic`, `rx_discards_phy`, `network`, `wan`, `littles-law`, `parallelism`, `sockets`, `upper-bound`, `rate-sweep`, `tuning`, `node-to-node`, `packet-rate`, `receiver-capacity` (what one receiver node takes without loss), `baseline` (network-only reference runs), `iperf3` | Performance questions |
 | **Data** | `evio`, `cosmics`, `hit-words`, `sro`, `fadc250`, `compression`, `parquet` | What is in the events |
 | **Build and test** | `build`, `meson`, `install`, `rpm`, `testing`, `suites`, `docker`, `podman` | Getting the code to build and run |
 
